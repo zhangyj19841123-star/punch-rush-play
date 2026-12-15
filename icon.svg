@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <title>BOXING POP!</title>
+  <g transform="rotate(-31 50 50)" stroke="#152b46" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M24 78 15 51C9 27 13 5 44 4 71 3 80 17 79 37 89 37 92 47 86 58L74 79Z" fill="#ff5046" stroke-width="5"/>
+    <path d="M17 44Q26 64 55 61L67 60 77 73 26 77Z" fill="#cc2e46" stroke="none"/>
+    <path d="M65 66C57 62 57 54 61 48L69 36C77 25 92 34 88 47 87 56 78 65 72 77L59 74" fill="#ff5046" stroke-width="5"/>
+    <path d="M27 73Q41 63 54 67M71 38Q75 33 80 36" fill="none" stroke-width="3"/>
+    <path d="M22 27Q25 17 34 15M40 13H42" fill="none" stroke="#fff9e8" stroke-width="5"/>
+    <path d="M56 13 27 41 43 39 33 60 62 30 47 33Z" fill="#ffcd42" stroke-width="3"/>
+    <rect x="22" y="72" width="55" height="21" rx="5.5" fill="#fff9e8" stroke-width="5"/>
+    <path d="M57 81H69M63 86H69" stroke-width="3"/>
+  </g>
+</svg>
