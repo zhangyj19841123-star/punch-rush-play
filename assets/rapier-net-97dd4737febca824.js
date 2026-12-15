@@ -1,10 +1,11 @@
 /*! BOXING POP! Pages transport for Rapier. Modified loader only. See ../licenses/rapier.txt. */
-const __bpParts=[["physics-ecae4795d74b3d4a.bin",389569,"ecae4795d74b3d4aa97dc459dff037c1c5e0fec8157404051be4dc87ca9e65d3"],["physics-9fde63ee03cfa270.bin",389569,"9fde63ee03cfa27069d7576784747697279036161951457aecd00bca5064362a"],["physics-6c1a5dc9b31ed9b0.bin",389569,"6c1a5dc9b31ed9b057b880308d898ae160e56c9a97513ecb53373bd61f792576"]];
+const __bpParts=[["physics-7f55f12dee8c4e33.bin",116870,"7f55f12dee8c4e333cb2d08996eaf721be29325c4201903d61f0c321db8b3058"],["physics-ca7209d034bdbfa4.bin",116871,"ca7209d034bdbfa420a529c50907a0b49c936dae4409bd779900eb7c9df54aab"],["physics-29db12ea9acbfdd2.bin",116871,"29db12ea9acbfdd2c5137b9b6928e8c58a8eb59b7811a2cd7ea201da0eb71dd7"],["physics-5f9336c5684ee6b1.bin",116870,"5f9336c5684ee6b197233bc6ac8390a56a731b9fa747e5d9d324dc595d8c33a7"],["physics-2db9a3f4b1d1a2fe.bin",116871,"2db9a3f4b1d1a2feba49b22411310346d41d5fbd4df943363efdd6b10a6b78d0"],["physics-6517c57280c62a80.bin",116871,"6517c57280c62a806c2c321bded17f3b780d0276b8cec4d46aa9ad2f236c6648"],["physics-e712a49a0f420e29.bin",116870,"e712a49a0f420e29885ecffad80d092f392b4da03c0af91f1b24cd959cafb422"],["physics-1b453354b52fca5f.bin",116871,"1b453354b52fca5ff70eb0ca399bc861044b50df753e6c20d0efdc146e59e391"],["physics-f728e1294a5c666b.bin",116871,"f728e1294a5c666b0227e533e57c19ba4832ca406dd326bca0b6b602f3c45105"],["physics-ca0e35765761e842.bin",116871,"ca0e35765761e84220be8420e2bd626519717721826e2b67340ab72c93a4e6e9"]];
 function __bpSupported() {
   try {
     return typeof fetch === "function" && typeof AbortController === "function"
       && typeof globalThis.crypto?.subtle?.digest === "function"
       && typeof Response === "function" && typeof Blob.prototype.stream === "function"
+      && "body" in Response.prototype && typeof ReadableStream.prototype.getReader === "function"
       && typeof ReadableStream.prototype.pipeThrough === "function"
       && !!new DecompressionStream("gzip");
   } catch { return false }
@@ -20,24 +21,53 @@ async function __bpFetch([file, size, digest]) {
     const url = new URL(file, import.meta.url);
     if (attempt) url.searchParams.set("retry", String(attempt));
     const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), [8000,12000,18000][attempt]);
+    const stop = () => abort.abort();
+    const limit = setTimeout(stop, 45000);
+    const idle = [8000,10000,12000][attempt];
+    let timer = setTimeout(stop, idle);
     try {
       const response = await fetch(url, {signal:abort.signal, mode:"same-origin",
         cache:attempt ? "reload" : "default"});
       if (!response.ok) throw Error("Physics asset HTTP " + response.status);
-      const bytes = await response.arrayBuffer();
+      const reader = response.body.getReader();
+      const bytes = new Uint8Array(size);
+      let offset = 0;
+      for (;;) {
+        const {done,value} = await reader.read();
+        if (done) break;
+        if (!value.byteLength) continue;
+        bytes.set(value, offset);
+        offset += value.byteLength;
+        clearTimeout(timer);
+        timer = setTimeout(stop, idle);
+      }
+      if (offset !== size) throw Error("Incomplete physics asset");
       await __bpCheck(bytes, size, digest);
       return bytes;
     } catch (error) {
+      stop();
       if (attempt === 2) throw error;
     } finally {
       clearTimeout(timer);
+      clearTimeout(limit);
     }
     await new Promise(done => setTimeout(done, 250 * (attempt + 1)));
   }
 }
 async function __bpBytes() {
-  const chunks = await Promise.all(__bpParts.map(__bpFetch));
+  const chunks = [];
+  let next = 0;
+  async function download() {
+    while (next < __bpParts.length) {
+      const index = next++;
+      chunks[index] = await __bpFetch(__bpParts[index]);
+    }
+  }
+  try {
+    await Promise.all(Array.from({length: 4}, download));
+  } finally {
+    next = __bpParts.length;
+  }
   const stream = new Blob(chunks).stream().pipeThrough(new DecompressionStream("gzip"));
   const bytes = await new Response(stream).arrayBuffer();
   await __bpCheck(bytes, 3082103, "17cfa80eebd8de0291b948496dbffba724b98b489687f8272ca236a7bbf1dd4b");
